@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { t, url, type Lang } from '../lib/i18n';
+import type { Post } from '../lib/posts';
+interface Props { lang: Lang; name: string; posts: Post[] }
+const { lang, name, posts } = Astro.props;
+const s = t(lang);
+---
+<Base lang={lang} title={`#${name}`}>
+  <header class="wrap page-head">
+    <a class="kicker" href={url('tags', lang)}>{s.taggedWith}</a>
+    <h1>#{name}</h1>
+  </header>
+  <section class="wrap"><PostList posts={posts} lang={lang} /></section>
+</Base>

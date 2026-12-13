@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { t, url } from '../lib/i18n';
+---
+<Base lang="en" title="404">
+  <header class="wrap page-head" style="text-align:center">
+    <span class="kicker">404</span>
+    <h1>{t('en').notFound}</h1>
+    <p style="margin-inline:auto"><a href={url('')}>{t('en').home}</a> · <a href={url('', 'fa')} lang="fa">{t('fa').home}</a></p>
+  </header>
+</Base>

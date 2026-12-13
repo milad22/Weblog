@@ -1,0 +1,17 @@
+---
+import { site, t, url, num, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang);
+const year = num(new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR-u-ca-persian-nu-latn' : 'en', { year: 'numeric' }).format(new Date()).replace(/\D/g, ''), lang);
+---
+<footer class="site-foot">
+  <div class="wrap-wide foot-row">
+    <span>© {year} {site.title[lang]}</span>
+    <div class="links">
+      <a href={url('tags', lang)}>{s.tags}</a>
+      <a href={url('rss.xml', lang).replace(/\/$/, '')}>{s.rss}</a>
+      {site.links.map((l) => <a href={l.href} rel="me noopener" target="_blank">{l.label}</a>)}
+    </div>
+  </div>
+</footer>

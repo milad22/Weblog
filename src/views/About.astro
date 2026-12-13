@@ -1,0 +1,26 @@
+---
+import { Image } from 'astro:assets';
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { site, t, url, type Lang } from '../lib/i18n';
+import portraitImg from '../assets/portrait.jpg';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang);
+const other = lang === 'en' ? 'fa' : 'en';
+const entry = await getEntry('about', lang);
+if (!entry) throw new Error(`Missing src/content/about/${lang}.md`);
+const { Content } = await render(entry);
+---
+<Base lang={lang} title={s.about} description={entry.data.lede} current="about" altLangHref={url('about', other)}>
+  <header class="wrap about-head">
+    <div class="portrait"><Image src={portraitImg} alt={site.title[lang]} width={400} loading="eager" /></div>
+    <div>
+      <span class="kicker">{s.about}</span>
+      <h1 style="margin-top:14px">{entry.data.title}</h1>
+      <p class="meta" style="font-size:1rem">{entry.data.lede}</p>
+      <div class="about-links">{site.links.map((l) => <a href={l.href} rel="me noopener" target="_blank">{l.label}</a>)}</div>
+    </div>
+  </header>
+  <div class="wrap prose" lang={lang}><Content /></div>
+</Base>

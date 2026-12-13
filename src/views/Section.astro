@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import Cover from '../components/Cover.astro';
+import Stars from '../components/Stars.astro';
+import Map from '../components/Map.astro';
+import { Image } from 'astro:assets';
+import { t, type Lang, type Section } from '../lib/i18n';
+import { getPosts, postUrl } from '../lib/posts';
+interface Props { lang: Lang; section: Section }
+const { lang, section } = Astro.props;
+const s = t(lang);
+const posts = await getPosts(lang, section);
+const pins = posts.filter((p) => p.data.place).map((p) => ({ lat: p.data.place!.lat, lng: p.data.place!.lng, title: p.data.place!.name, href: postUrl(p) }));
+---
+<Base lang={lang} title={s.sections[section]} description={s.sectionIntro[section]} current={section}>
+  <header class={section === 'ideas' ? 'wrap page-head' : 'wrap-wide page-head'}>
+    <span class="kicker">{s.count(posts.length)}</span>
+    <h1>{s.sections[section]}</h1>
+    <p>{s.sectionIntro[section]}</p>
+  </header>
+
+  {section === 'books' && (
+    <section class="wrap-wide">
+      {posts.length > 1 && (
+        <div class="shelf-tools" role="group">
+          <button aria-pressed="true" data-sort="date">{s.sortRecent}</button>
+          <button aria-pressed="false" data-sort="rating">{s.sortRating}</button>
+        </div>
+      )}
+      {posts.length === 0 && <p class="meta">{s.noPosts}</p>}
+      <ul class="shelf">
+        {posts.map((p, i) => (
+          <li data-date={p.data.date.valueOf()} data-rating={p.data.book?.rating ?? 0}>
+            <a href={postUrl(p)}>
+              <Cover title={p.data.book?.title ?? p.data.title} author={p.data.book?.author} image={p.data.book?.cover} eager={i < 6} />
+              <h3>{p.data.book?.title ?? p.data.title}</h3>
+              {p.data.book && <div class="author">{p.data.book.author}</div>}
+              {p.data.book?.rating !== undefined && <Stars rating={p.data.book.rating} lang={lang} />}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {section === 'places' && (
+    <section class="wrap-wide">
+      {pins.length > 0 && <Map pins={pins} label={s.sections.places} zoom={8} />}
+      {posts.length === 0 && <p class="meta">{s.noPosts}</p>}
+      <ul class="place-grid">
+        {posts.map((p) => (
+          <li>
+            <a href={postUrl(p)}>
+              <div class="place-img">
+                {p.data.cover ? <Image src={p.data.cover} alt={p.data.coverAlt ?? ''} width={720} /> : (
+                  <div class="ph"><svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 38 22 10l10 14 8-9 22 23Z" /><path d="m18 16 4-6 4 6" /></svg></div>
+                )}
+              </div>
+              <h3>{p.data.place?.name ?? p.data.title}</h3>
+              <div class="meta">
+                {[p.data.place?.region, p.data.place?.country].filter(Boolean).join(', ')}
+                {p.data.place?.rating !== undefined && <span class="dot" />}
+                {p.data.place?.rating !== undefined && <Stars rating={p.data.place.rating} lang={lang} />}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {section === 'ideas' && (
+    <section class="wrap"><PostList posts={posts} lang={lang} showSection={false} /></section>
+  )}
+</Base>
+
+<script>
+  const shelf = document.querySelector('.shelf');
+  document.querySelectorAll<HTMLButtonElement>('.shelf-tools button').forEach((btn, _, all) =>
+    btn.addEventListener('click', () => {
+      all.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      const key = btn.dataset.sort!;
+      const items = [...shelf!.children] as HTMLElement[];
+      items.sort((a, b) => Number(b.dataset[key]) - Number(a.dataset[key]) || Number(b.dataset.date) - Number(a.dataset.date));
+      shelf!.append(...items);
+    }),
+  );
+</script>

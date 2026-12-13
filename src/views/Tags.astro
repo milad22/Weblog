@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import { t, url, num, type Lang } from '../lib/i18n';
+import { getTags } from '../lib/posts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang);
+const tags = await getTags(lang);
+---
+<Base lang={lang} title={s.tags}>
+  <header class="wrap page-head"><h1>{s.tags}</h1></header>
+  <div class="wrap tag-cloud">
+    {tags.length === 0 && <p class="meta">{s.noPosts}</p>}
+    {tags.map(([slug, { name, posts }]) => <a class="tag" href={url(`tags/${slug}`, lang)}>#{name}<sup>{num(posts.length, lang)}</sup></a>)}
+  </div>
+</Base>
