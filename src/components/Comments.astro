@@ -1,0 +1,38 @@
+---
+import { site, t, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const g = site.giscus;
+---
+{g.repoId && g.categoryId && (
+  <section class="comments">
+    <h2>{t(lang).comments}</h2>
+    <div class="giscus-slot"
+      data-repo={g.repo} data-repo-id={g.repoId} data-category={g.category} data-category-id={g.categoryId}
+      data-lang={lang}></div>
+  </section>
+)}
+
+<script>
+  const slot = document.querySelector<HTMLElement>('.giscus-slot');
+  if (slot) {
+    const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark_dimmed' : 'light');
+    const s = document.createElement('script');
+    s.src = 'https://giscus.app/client.js';
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    const attrs: Record<string, string> = {
+      'data-repo': slot.dataset.repo!, 'data-repo-id': slot.dataset.repoId!,
+      'data-category': slot.dataset.category!, 'data-category-id': slot.dataset.categoryId!,
+      'data-mapping': 'pathname', 'data-strict': '1', 'data-reactions-enabled': '1',
+      'data-emit-metadata': '0', 'data-input-position': 'top', 'data-lang': slot.dataset.lang!,
+      'data-loading': 'lazy', 'data-theme': theme(),
+    };
+    for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
+    slot.appendChild(s);
+    document.addEventListener('themechange', () => {
+      document.querySelector<HTMLIFrameElement>('iframe.giscus-frame')?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: theme() } } }, 'https://giscus.app');
+    });
+  }
+</script>

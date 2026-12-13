@@ -1,0 +1,95 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Cover from '../components/Cover.astro';
+import Stars from '../components/Stars.astro';
+import Map from '../components/Map.astro';
+import Comments from '../components/Comments.astro';
+import { t, url, num, formatDate, type Lang } from '../lib/i18n';
+import { sectionOf, readingTime, tagSlug, type Post } from '../lib/posts';
+interface Props { post: Post; lang: Lang }
+const { post, lang } = Astro.props;
+const { Content } = await render(post);
+const s = t(lang);
+const d = post.data;
+const section = sectionOf(post);
+const ogImage = (d.cover ?? d.book?.cover)?.src;
+const stats = d.place
+  ? ([
+      [s.distance, d.place.distance],
+      [s.elevation, d.place.elevation],
+      [s.difficulty, d.place.difficulty],
+      [s.duration, d.place.duration],
+    ].filter(([, v]) => v) as [string, string][])
+  : [];
+---
+<Base lang={lang} title={d.title} description={d.description ?? d.book?.verdict} image={ogImage} current={section}>
+  <article>
+    <header class="wrap article-head">
+      <a class="kicker" href={url(section, lang)}>{s.sections[section]}</a>
+      <h1>{d.title}</h1>
+      {d.description && <p class="dek">{d.description}</p>}
+      <div class="meta">
+        <time datetime={d.date.toISOString()}>{formatDate(d.date, lang)}</time>
+        <span class="dot" />{s.minRead(readingTime(post, lang))}
+        {d.updated && <><span class="dot" />{s.updated} {formatDate(d.updated, lang)}</>}
+      </div>
+    </header>
+
+    {d.cover && (
+      <figure class="article-hero">
+        <Image src={d.cover} alt={d.coverAlt ?? ''} width={1600} loading="eager" />
+        {d.coverAlt && <figcaption>{d.coverAlt}</figcaption>}
+      </figure>
+    )}
+
+    <div class="wrap">
+      {d.book && (
+        <aside class="book-card">
+          <Cover title={d.book.title} author={d.book.author} image={d.book.cover} eager width={300} />
+          <div>
+            <p class="btitle" lang="en">{d.book.title}</p>
+            <div class="facts">
+              {s.by} <strong>{d.book.author}</strong>
+              {d.book.year && <>, {num(d.book.year, lang)}</>}
+              {d.book.genre && <><span class="dot" />{d.book.genre}</>}
+              {d.book.pages && <><span class="dot" />{num(d.book.pages, lang)} {s.pages}</>}
+              {d.book.read && <div>{s.read}: {formatDate(d.book.read, lang)}</div>}
+            </div>
+            {d.book.rating !== undefined && <div style="margin-top:10px"><Stars rating={d.book.rating} lang={lang} /></div>}
+            {d.book.verdict && <p class="verdict">{d.book.verdict}</p>}
+          </div>
+        </aside>
+      )}
+
+      {d.place && (
+        <>
+          <div style="margin-bottom:24px" class="meta">
+            {[d.place.kind, d.place.region, d.place.country].filter(Boolean).join(' · ')}
+            {d.place.rating !== undefined && <><span class="dot" /><Stars rating={d.place.rating} lang={lang} /></>}
+          </div>
+          {stats.length > 0 && (
+            <dl class="stats">{stats.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          )}
+        </>
+      )}
+
+      <div class="prose" lang={lang}><Content /></div>
+
+      {d.place && (
+        <div style="margin-top:48px"><Map pins={[{ lat: d.place.lat, lng: d.place.lng, title: d.place.name }]} zoom={11} small label={d.place.name} /></div>
+      )}
+
+      {d.tags.length > 0 && (
+        <div class="tag-row">{d.tags.map((tag) => <a class="tag" href={url(`tags/${tagSlug(tag)}`, lang)}>#{tag}</a>)}</div>
+      )}
+
+      <nav class="post-end meta">
+        <a href={url(section, lang)}>{lang === 'fa' ? '→' : '←'} {s.back} {s.sections[section]}</a>
+      </nav>
+
+      <Comments lang={lang} />
+    </div>
+  </article>
+</Base>

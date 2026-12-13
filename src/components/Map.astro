@@ -1,0 +1,37 @@
+---
+interface Pin { lat: number; lng: number; title: string; href?: string }
+interface Props { pins: Pin[]; zoom?: number; small?: boolean; label: string }
+const { pins, zoom = 10, small = false, label } = Astro.props;
+---
+<div class:list={['map', { small }]} data-pins={JSON.stringify(pins)} data-zoom={zoom} role="region" aria-label={label}></div>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  for (const el of document.querySelectorAll<HTMLElement>('.map')) {
+    const pins: { lat: number; lng: number; title: string; href?: string }[] = JSON.parse(el.dataset.pins || '[]');
+    if (!pins.length) continue;
+    const map = L.map(el, { scrollWheelZoom: false, attributionControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    const icon = L.divIcon({
+      className: '',
+      html: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 6px #0005"></span>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+    const markers = pins.map((p) => {
+      const m = L.marker([p.lat, p.lng], { icon, title: p.title }).addTo(map);
+      const a = document.createElement(p.href ? 'a' : 'span');
+      a.textContent = p.title;
+      if (p.href) (a as HTMLAnchorElement).href = p.href;
+      m.bindPopup(a);
+      return m;
+    });
+    if (pins.length === 1) map.setView([pins[0].lat, pins[0].lng], Number(el.dataset.zoom));
+    else map.fitBounds(L.featureGroup(markers).getBounds().pad(0.3));
+  }
+</script>

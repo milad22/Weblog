@@ -1,0 +1,10 @@
+---
+import Tag from '../../../views/Tag.astro';
+import { getTags } from '../../../lib/posts';
+export async function getStaticPaths() {
+  const tags = await getTags('fa');
+  return tags.map(([tag, { name, posts }]) => ({ params: { tag }, props: { name, posts } }));
+}
+const { name, posts } = Astro.props;
+---
+<Tag lang="fa" name={name} posts={posts} />

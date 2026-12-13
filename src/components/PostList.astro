@@ -1,0 +1,33 @@
+---
+import { Image } from 'astro:assets';
+import { t, formatDate, type Lang } from '../lib/i18n';
+import { postUrl, sectionOf, readingTime, type Post } from '../lib/posts';
+import Stars from './Stars.astro';
+interface Props { posts: Post[]; lang: Lang; showSection?: boolean }
+const { posts, lang, showSection = true } = Astro.props;
+const s = t(lang);
+---
+{posts.length === 0 ? <p class="meta" style="padding-block:28px">{s.noPosts}</p> : (
+  <ul class="post-list">
+    {posts.map((p) => {
+      const rating = p.data.book?.rating ?? p.data.place?.rating;
+      const summary = p.data.description ?? p.data.book?.verdict;
+      return (
+        <li class="post-item">
+          <a class="card" href={postUrl(p)}>
+            <div>
+              {showSection && <span class="kicker">{s.sections[sectionOf(p)]}</span>}
+              <h3>{p.data.title}</h3>
+              {summary && <p>{summary}</p>}
+            </div>
+            <div class="side meta">
+              <div>{formatDate(p.data.date, lang)}</div>
+              <div>{s.minRead(readingTime(p, lang))}</div>
+              {rating !== undefined && <div style="margin-top:6px"><Stars rating={rating} lang={lang} /></div>}
+            </div>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+)}
